@@ -11,6 +11,10 @@ describe("previewKind", () => {
     ["text/plain", "text"],
     ["text/csv", "text"],
     ["application/json", "text"],
+    ["application/json; charset=utf-8", "text"],
+    [" Application/PDF ; version=1.7 ", "pdf"],
+    ["IMAGE/PNG", "image"],
+    ["application/zip; charset=utf-8", "none"],
     ["application/zip", "none"],
     [undefined, "none"],
   ])("%s -> %s", (mime, kind) => {
