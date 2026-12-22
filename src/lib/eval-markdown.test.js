@@ -104,4 +104,12 @@ describe("evalMarkdownName", () => {
   it("makes a file-safe name", () => {
     expect(evalMarkdownName(detail)).toBe("refund-flows-run-2.md")
   })
+
+  it.each([
+    ["परीक्षण रिपोर्ट", "परीक्षण-रिपोर्ट.md"],
+    ["Cafe\u0301 · 2", "café-2.md"],
+    [":: — ***", "eval-report.md"],
+  ])("creates a usable filename for %s", (title, filename) => {
+    expect(evalMarkdownName({ ...detail, title })).toBe(filename)
+  })
 })

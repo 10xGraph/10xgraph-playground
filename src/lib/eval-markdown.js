@@ -64,8 +64,10 @@ export const buildEvalMarkdown = (detail) => {
 /**
  * File name for the downloaded report, safe for most file systems.
  */
-export const evalMarkdownName = (detail) =>
-  `${detail.title
+export const evalMarkdownName = (detail) => {
+  const parts = detail.title
+    .normalize("NFC")
     .toLowerCase()
-    .replaceAll(/[^a-z0-9]+/g, "-")
-    .replaceAll(/^-|-$/g, "")}.md`
+    .match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu)
+  return `${parts?.join("-") || "eval-report"}.md`
+}
