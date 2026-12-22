@@ -12,12 +12,14 @@ const TEXT_TYPES = new Set([
  * @returns {"image"|"audio"|"video"|"pdf"|"text"|"none"} preview class
  */
 export const previewKind = (mime) => {
-  if (!mime) return "none"
-  if (mime.startsWith("image/")) return "image"
-  if (mime.startsWith("audio/")) return "audio"
-  if (mime.startsWith("video/")) return "video"
-  if (mime === "application/pdf") return "pdf"
-  if (mime.startsWith("text/") || TEXT_TYPES.has(mime)) return "text"
+  const type =
+    typeof mime === "string" ? mime.split(";", 1)[0].trim().toLowerCase() : ""
+  if (!type) return "none"
+  if (type.startsWith("image/")) return "image"
+  if (type.startsWith("audio/")) return "audio"
+  if (type.startsWith("video/")) return "video"
+  if (type === "application/pdf") return "pdf"
+  if (type.startsWith("text/") || TEXT_TYPES.has(type)) return "text"
   return "none"
 }
 
