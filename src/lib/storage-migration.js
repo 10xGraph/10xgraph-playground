@@ -14,7 +14,15 @@ export const RENAMED_KEYS = [
 /**
  * Copy each old key to its new name when only the old one exists, then drop the old key.
  */
-export const migrateStorageKeys = (storage = globalThis.localStorage) => {
+export const migrateStorageKeys = (providedStorage) => {
+  let storage = providedStorage
+  if (storage === undefined) {
+    try {
+      storage = globalThis.localStorage
+    } catch {
+      return
+    }
+  }
   if (!storage) return
   for (const [oldKey, newKey] of RENAMED_KEYS) {
     try {

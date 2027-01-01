@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { migrateStorageKeys, RENAMED_KEYS } from "@/lib/storage-migration"
 
@@ -34,4 +34,16 @@ describe("storage-migration", () => {
 
     expect(localStorage.length).toBe(0)
   })
+})
+
+it("tolerates a blocked localStorage property", () => {
+  const access = vi.spyOn(globalThis, "localStorage", "get")
+  access.mockImplementation(() => {
+    throw new DOMException("Storage denied", "SecurityError")
+  })
+  try {
+    expect(() => migrateStorageKeys()).not.toThrow()
+  } finally {
+    access.mockRestore()
+  }
 })
