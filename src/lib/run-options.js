@@ -23,7 +23,7 @@ export const parseRecursionLimit = (raw) => {
   const t = String(raw ?? "").trim()
   if (!t) return { value: null, error: null }
   const n = Number(t)
-  if (!Number.isInteger(n) || n < 1) {
+  if (!Number.isSafeInteger(n) || n < 1) {
     return { value: null, error: "must be a positive integer" }
   }
   return { value: n, error: null }

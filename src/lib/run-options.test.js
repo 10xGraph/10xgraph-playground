@@ -77,3 +77,9 @@ describe("summariseRunOptions", () => {
     )
   })
 })
+
+it("rejects a recursion limit that would be rounded on the wire", () => {
+  const result = resolveRunOptions({ recursionLimit: "9007199254740993" })
+  expect(result.valid).toBe(false)
+  expect(result.recursion_limit).toBeUndefined()
+})
