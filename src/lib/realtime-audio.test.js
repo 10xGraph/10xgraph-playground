@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { createPcmPlayer } from "./realtime-audio"
+import { createMicCapture, createPcmPlayer } from "./realtime-audio"
 
 const sources = []
 
@@ -67,4 +67,30 @@ describe("createPcmPlayer flush", () => {
     })
     expect(() => p.flush()).not.toThrow()
   })
+})
+
+it("releases the microphone when audio startup rejects", async () => {
+  const stop = vi.fn()
+  const close = vi.fn().mockResolvedValue()
+  const error = new Error("Audio startup failed")
+  vi.stubGlobal("navigator", {
+    mediaDevices: {
+      getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [{ stop }] }),
+    },
+  })
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      state = "suspended"
+      resume = vi.fn().mockRejectedValue(error)
+      close = close
+    }
+  )
+  try {
+    await expect(createMicCapture(vi.fn())).rejects.toBe(error)
+    expect(stop).toHaveBeenCalledOnce()
+    expect(close).toHaveBeenCalledOnce()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
