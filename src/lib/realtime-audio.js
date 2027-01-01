@@ -86,47 +86,58 @@ export const createMicCapture = async (onFrame, sampleRate = 16000) => {
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true },
   })
-  const Ctor = window.AudioContext || window.webkitAudioContext
-  // Requesting the context at 16 kHz makes the browser resample the mic for us.
-  const context = new Ctor({ sampleRate })
-  if (context.state === "suspended") await context.resume()
+  let context
+  try {
+    const Ctor = window.AudioContext || window.webkitAudioContext
+    // Requesting the context at 16 kHz makes the browser resample the mic for us.
+    context = new Ctor({ sampleRate })
+    if (context.state === "suspended") await context.resume()
 
-  const source = context.createMediaStreamSource(stream)
-  const processor = context.createScriptProcessor(4096, 1, 1)
-  // Route through a muted gain node so onaudioprocess fires without echoing the
-  // mic back to the speakers.
-  const sink = context.createGain()
-  sink.gain.value = 0
+    const source = context.createMediaStreamSource(stream)
+    const processor = context.createScriptProcessor(4096, 1, 1)
+    // Route through a muted gain node so onaudioprocess fires without echoing the
+    // mic back to the speakers.
+    const sink = context.createGain()
+    sink.gain.value = 0
 
-  processor.onaudioprocess = (event) => {
-    const input = event.inputBuffer.getChannelData(0)
-    const pcm = new Int16Array(input.length)
-    for (let index = 0; index < input.length; index++) {
-      const s = Math.max(-1, Math.min(1, input[index]))
-      pcm[index] = s < 0 ? s * 32768 : s * 32767
+    processor.onaudioprocess = (event) => {
+      const input = event.inputBuffer.getChannelData(0)
+      const pcm = new Int16Array(input.length)
+      for (let index = 0; index < input.length; index++) {
+        const s = Math.max(-1, Math.min(1, input[index]))
+        pcm[index] = s < 0 ? s * 32768 : s * 32767
+      }
+      onFrame(new Uint8Array(pcm.buffer))
     }
-    onFrame(new Uint8Array(pcm.buffer))
-  }
 
-  source.connect(processor)
-  processor.connect(sink)
-  sink.connect(context.destination)
+    source.connect(processor)
+    processor.connect(sink)
+    sink.connect(context.destination)
 
-  return {
-    stop: () => {
-      try {
-        processor.disconnect()
-        source.disconnect()
-        sink.disconnect()
-      } catch {
-        /* already torn down */
-      }
-      stream.getTracks().forEach((t) => t.stop())
-      try {
-        context.close()
-      } catch {
-        /* already closed */
-      }
-    },
+    return {
+      stop: () => {
+        try {
+          processor.disconnect()
+          source.disconnect()
+          sink.disconnect()
+        } catch {
+          /* already torn down */
+        }
+        stream.getTracks().forEach((t) => t.stop())
+        try {
+          context.close()
+        } catch {
+          /* already closed */
+        }
+      },
+    }
+  } catch (error) {
+    stream.getTracks().forEach((track) => track.stop())
+    if (context) {
+      await context.close().catch(() => {
+        // Preserve the setup error.
+      })
+    }
+    throw error
   }
 }
